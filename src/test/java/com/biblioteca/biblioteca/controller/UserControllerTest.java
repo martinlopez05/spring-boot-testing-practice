@@ -1,4 +1,94 @@
 package com.biblioteca.biblioteca.controller;
 
+
+import com.biblioteca.biblioteca.dto.UserRequestDTO;
+import com.biblioteca.biblioteca.dto.UserResponseDTO;
+import com.biblioteca.biblioteca.service.UserService;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+import tools.jackson.databind.ObjectMapper;
+
+import java.util.List;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@WebMvcTest(UserController.class)
 class UserControllerTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockitoBean
+    private UserService userService;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @Test
+    void create_shouldReturn201_whenRequestIsValid() throws Exception {
+        UserRequestDTO requestDTO = UserRequestDTO.builder().name("Martin").email("martinlopez45630@gmail.com").build();
+
+        UserResponseDTO responseDTO = UserResponseDTO.builder().id(1L).name("Martin").email("martinlopez45630@gmail.com").build();
+
+        when(userService.create(any(UserRequestDTO.class))).thenReturn(responseDTO);
+
+
+        mockMvc.perform(MockMvcRequestBuilders.post("/user")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(requestDTO)))
+                .andExpect(status().isCreated()) // Validamos que devuelva el HttpStatus.CREATED (201)
+                .andExpect(jsonPath("$.id").value(1L)) // Validamos que el JSON de respuesta tenga el ID 1
+                .andExpect(jsonPath("$.email").value("martinlopez45630@gmail.com"));
+    }
+
+    @Test
+    void getUserById_shouldReturn200_whenUserExists() throws Exception {
+        Long idExist = 1L;
+        UserResponseDTO userResponse = UserResponseDTO.builder().id(idExist).name("Martin").email("martinlopez45630@gmail.com").age(22).build();
+
+        when(userService.findById(any(Long.class))).thenReturn(userResponse);
+
+        mockMvc.perform(MockMvcRequestBuilders.get("/user/" + idExist)
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1L))
+                .andExpect(jsonPath("$.name").value("Martin"))
+                .andExpect(jsonPath("$.age").value(22))
+                .andExpect(jsonPath("$.email").value("martinlopez45630@gmail.com"));
+
+    }
+
+
+    @Test
+    void getAllusers_shouldReturn200_whenUsersExists() throws Exception {
+
+        UserResponseDTO userResponse1 = UserResponseDTO.builder().id(1L).name("Martin").email("martinlopez45630@gmail.com").age(22).build();
+        UserResponseDTO userResponse2 = UserResponseDTO.builder().id(2L).name("Juan").email("mellijuan2004@gmail.com").age(22).build();
+
+        when(userService.findAll()).thenReturn(List.of(userResponse1,userResponse2));
+
+        mockMvc.perform(MockMvcRequestBuilders.get("/user")
+                        .accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$.size()").value(2)) // Fundamental: validamos que vengan exactamente 2 usuarios
+
+                // Verificamos el primer elemento (Posición 0)
+                .andExpect(jsonPath("$[0].id").value(1L))
+                .andExpect(jsonPath("$[0].name").value("Martin"))
+
+                // Verificamos el segundo elemento (Posición 1)
+                .andExpect(jsonPath("$[1].id").value(2L))
+                .andExpect(jsonPath("$[1].name").value("Juan"));
+
+    }
+
 }
