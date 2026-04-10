@@ -16,7 +16,7 @@ import tools.jackson.databind.ObjectMapper;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -44,8 +44,8 @@ class UserControllerTest {
         mockMvc.perform(MockMvcRequestBuilders.post("/user")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(requestDTO)))
-                .andExpect(status().isCreated()) // Validamos que devuelva el HttpStatus.CREATED (201)
-                .andExpect(jsonPath("$.id").value(1L)) // Validamos que el JSON de respuesta tenga el ID 1
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(1L))
                 .andExpect(jsonPath("$.email").value("martinlopez45630@gmail.com"));
     }
 
@@ -89,6 +89,18 @@ class UserControllerTest {
                 .andExpect(jsonPath("$[1].id").value(2L))
                 .andExpect(jsonPath("$[1].name").value("Juan"));
 
+    }
+
+
+    @Test
+    void delete_shouldreturn204_whenUserIdIsValid() throws Exception {
+
+        Long idExist = 1L;
+
+        mockMvc.perform(MockMvcRequestBuilders.delete("/user/" + idExist))
+                .andExpect(status().isNoContent());
+
+        verify(userService, times(1)).delete(idExist);
     }
 
 }
