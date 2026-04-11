@@ -4,6 +4,9 @@ package com.biblioteca.biblioteca.controller;
 import com.biblioteca.biblioteca.dto.UserRequestDTO;
 import com.biblioteca.biblioteca.dto.UserResponseDTO;
 import com.biblioteca.biblioteca.service.UserService;
+import jakarta.persistence.EntityNotFoundException;
+import org.hibernate.action.internal.EntityActionVetoException;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -49,22 +52,39 @@ class UserControllerTest {
                 .andExpect(jsonPath("$.email").value("martinlopez45630@gmail.com"));
     }
 
-    @Test
-    void getUserById_shouldReturn200_whenUserExists() throws Exception {
-        Long idExist = 1L;
-        UserResponseDTO userResponse = UserResponseDTO.builder().id(idExist).name("Martin").email("martinlopez45630@gmail.com").age(22).build();
+    @Nested
+    class getUserById {
+        @Test
+        void shouldReturn200_whenUserExists() throws Exception {
+            Long idExist = 1L;
+            UserResponseDTO userResponse = UserResponseDTO.builder().id(idExist).name("Martin").email("martinlopez45630@gmail.com").age(22).build();
 
-        when(userService.findById(any(Long.class))).thenReturn(userResponse);
+            when(userService.findById(any(Long.class))).thenReturn(userResponse);
 
-        mockMvc.perform(MockMvcRequestBuilders.get("/user/" + idExist)
-                        .accept(MediaType.APPLICATION_JSON))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(1L))
-                .andExpect(jsonPath("$.name").value("Martin"))
-                .andExpect(jsonPath("$.age").value(22))
-                .andExpect(jsonPath("$.email").value("martinlopez45630@gmail.com"));
+            mockMvc.perform(MockMvcRequestBuilders.get("/user/" + idExist)
+                            .accept(MediaType.APPLICATION_JSON))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.id").value(1L))
+                    .andExpect(jsonPath("$.name").value("Martin"))
+                    .andExpect(jsonPath("$.age").value(22))
+                    .andExpect(jsonPath("$.email").value("martinlopez45630@gmail.com"));
 
+        }
+
+        @Test
+        void shouldReturn404_whenUserDoesNotExist() throws Exception {
+            Long idNotExists = 99L;
+
+            when(userService.findById(any(Long.class))).thenThrow(EntityNotFoundException.class);
+
+            mockMvc.perform(MockMvcRequestBuilders.get("/user/" + idNotExists))
+                    .andExpect(status().isNotFound());
+
+            verify(userService,times(1)).findById(idNotExists);
+        }
     }
+
+
 
 
     @Test
@@ -102,5 +122,40 @@ class UserControllerTest {
 
         verify(userService, times(1)).delete(idExist);
     }
+
+
+    @Test
+    void edit_shouldreturn200_whenUserEdited() throws Exception {
+
+        UserRequestDTO requestDTO = UserRequestDTO.builder()
+                .name("martin")
+                .age(22)
+                .email("martinlopez45630@gmail.com")
+                .build();
+
+        Long idExist = 1L;
+
+        UserResponseDTO userResponseDTO = UserResponseDTO.builder()
+                .id(1L)
+                .name("martin")
+                .age(22)
+                .email("martinlopez45630@gmail.com")
+                .build();
+
+        when(userService.edit(any(Long.class),any(UserRequestDTO.class))).thenReturn(userResponseDTO);
+
+        mockMvc.perform(MockMvcRequestBuilders.put("/user/" + idExist)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(requestDTO)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(idExist))
+                .andExpect(jsonPath("$.email").value("martinlopez45630@gmail.com"))
+                .andExpect(jsonPath("$.name").value("martin"))
+                .andExpect(jsonPath("$.age").value(22));
+
+        verify(userService,times(1)).edit(idExist,requestDTO);
+    }
+
+
 
 }
